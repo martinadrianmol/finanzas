@@ -187,6 +187,16 @@ button{cursor:pointer;-webkit-user-select:none;user-select:none}
 .toast.show{transform:translate(-50%,0);opacity:1;pointer-events:auto}
 .toast button{border:0;background:none;color:inherit;font-weight:600;min-height:36px;padding:0 10px;opacity:.75}
 
+/* pegar del banco */
+.paste{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:46px;border:0;border-radius:12px;background:var(--card);font-weight:600;font-size:16px;margin-bottom:12px;transition:transform .12s var(--ease-out)}
+.paste:active{transform:scale(.98)}
+.paste svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ptxt{display:block;width:100%;min-height:96px;border:0;border-radius:12px;background:var(--card);padding:12px 14px;font:16px/1.4 var(--sans);color:var(--ink);resize:vertical;margin-bottom:6px;outline:none}
+.ptxt::placeholder{color:var(--mut2)}
+.read{display:flex;gap:10px;align-items:flex-start;background:var(--card);border-radius:12px;padding:12px 14px;margin:0 0 12px;font-size:15px;line-height:1.35;animation:hin .35s var(--ease-out) both}
+.read i{flex:none;width:8px;height:8px;border-radius:4px;margin-top:6px;background:var(--dG)}
+.read.warn i{background:var(--dR)}
+
 /* bienvenida */
 .hello{position:fixed;inset:0;z-index:30;background:var(--bg);display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 24px) 24px calc(env(safe-area-inset-bottom) + 12px);overflow:auto;transition:opacity .32s var(--ease-out),transform .32s var(--ease-out)}
 .hello[hidden]{display:none}
@@ -567,6 +577,7 @@ function close(){
 $('#fX').onclick=close;
 ov.addEventListener('click',e=>{if(e.target===ov)close()});
 $('#shB').addEventListener('click',e=>{
+  if(e.target.closest('#pasteB')){S.paste&&S.paste();return}
   const b=e.target.closest('[data-pv]');if(!b)return;const g=b.parentElement,name=g.dataset.pn;
   const btns=[...g.querySelectorAll('[data-pv]')],idx=btns.indexOf(b);
   const th=g.querySelector('.thumb'),from=th?th.style.transform:'';
@@ -577,7 +588,7 @@ $('#shB').addEventListener('click',e=>{
   const nth=document.querySelector('[data-pn="'+name+'"] .thumb');
   if(th&&nth&&nth!==th&&!RM.matches){const to=nth.style.transform;nth.style.transition='none';nth.style.transform=from;void nth.offsetWidth;nth.style.transition='';nth.style.transform=to}
 });
-$('#shB').addEventListener('input',e=>{if(e.target.inputMode==='numeric'&&e.target.type!=='number')e.target.value=grp(digits(e.target.value))});
+$('#shB').addEventListener('input',e=>{if(e.target.id==='pasteT'){S.pasteText&&S.pasteText(e.target.value);return}if(e.target.inputMode==='numeric'&&e.target.type!=='number')e.target.value=grp(digits(e.target.value))});
 sh.onsubmit=e=>{e.preventDefault();const r=S.save&&S.save();if(r){$('#fErr').textContent=r;if(navigator.vibrate)navigator.vibrate(20)}else close()};
 $('#fDel').onclick=()=>{const f=S.remove;close();f&&f()};
 
@@ -611,12 +622,18 @@ $('#shead').addEventListener('pointercancel',endDrag);
 function defDate(){const t=new Date();return ymOf(t)===ymOf(cur)?iso(t):iso(cur)}
 function openMov(m){
   if(m&&m.t==='aho')return openAho(m.g,m.w,m);
-  const st={t:m?m.t:'gas',a:m?m.a:0,c:m?m.c:'',acc:m?(m.acc||''):(accs[0]?accs[0].id:''),to:m?(m.to||''):'',n:m?(m.n||''):'',d:m?m.d:defDate()};
+  const st={t:m?m.t:'gas',a:m?m.a:0,c:m?m.c:'',acc:m?(m.acc||''):(accs[0]?accs[0].id:''),to:m?(m.to||''):'',n:m?(m.n||''):'',d:m?m.d:defDate(),box:false,read:null};
   const sync=()=>{const a=$('#fA');if(a){st.a=digits(a.value);st.n=$('#fN').value;st.d=$('#fD').value;st.acc=getPick('acc')||st.acc;st.to=getPick('to')||st.to;st.c=getPick('c')||st.c}};
   const body=()=>{
     const tra=st.t==='tra',types=[{v:'ing',l:'Ingreso'},{v:'gas',l:'Gasto'},{v:'com',l:'Compra'}];
     if(accs.length>1||tra)types.push({v:'tra',l:'Mover'});
-    let h=pick('t',types,st.t,'seg')+amtF('fA',st.a,'Valor');
+    let h='';
+    if(!m){
+      h+=st.box?'<textarea class="ptxt" id="pasteT" placeholder="Pega aquí el mensaje o la notificación del banco"></textarea><p class="hint">Mantén presionado el mensaje del banco → Copiar, y pégalo aquí.</p>'
+        :'<button type="button" class="paste" id="pasteB"><svg viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="4" rx="1"/><path d="M16 5h2a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2"/><path d="M9 13h6M9 17h4"/></svg>Pegar del banco</button>';
+      if(st.read)h+='<div class="read'+(st.read.warn?' warn':'')+'"><i></i><span>'+esc(st.read.msg)+'</span></div>';
+    }
+    h+=pick('t',types,st.t,'seg')+amtF('fA',st.a,'Valor');
     if(tra){
       h+='<p class="pl">Desde</p>'+pick('acc',accOpts(),st.acc)+'<p class="pl">Hacia</p>'+pick('to',accOpts(),st.to)+'<p class="hint">Para pagar la tarjeta de crédito, mueve desde tu cuenta hacia la tarjeta.</p>';
     }else{
@@ -628,8 +645,24 @@ function openMov(m){
     if(m&&m.fx)h+='<p class="hint">Este movimiento viene de un gasto fijo. Cambiarlo solo afecta este mes.</p>';
     return h;
   };
+  function applyBank(txt){
+    const r=parseBank(txt||'');if(!r)return false;
+    sync();Object.assign(st,{t:r.t,a:r.a,d:r.d||st.d,n:r.n||st.n,box:false});
+    if(r.c)st.c=r.c;if(r.acc)st.acc=r.acc;if(r.to)st.to=r.to;
+    const dup=movs.some(x=>x.a===st.a&&x.d===st.d&&x.t===st.t&&(!st.acc||x.acc===st.acc));
+    st.read={msg:(dup?'Ojo: ya tienes un movimiento igual ese día. ':'')+'Leído'+(r.bank?' de '+r.bank:'')+': '+TL[st.t].toLowerCase()+' por '+money(st.a)+(r.n?' · '+r.n:'')+'. Revisa y toca Guardar.'+(r.noAcc?' No encontré una cuenta de '+r.bank+'; elígela abajo.':'')+(st.t==='tra'&&!st.to?' Elige a qué cuenta o bolsillo fue.':''),warn:dup};
+    $('#shB').innerHTML=body();
+    if(navigator.vibrate)navigator.vibrate(10);
+    return true;
+  }
   sheet(m?'Editar movimiento':'Nuevo movimiento',body(),{focus:m?null:'#fA',
     onPick:(n)=>{if(n==='t'){sync();st.t=getPick('t');$('#shB').innerHTML=body()}},
+    paste:async()=>{
+      let txt='';
+      try{if(navigator.clipboard&&navigator.clipboard.readText)txt=await navigator.clipboard.readText()}catch(e){}
+      if(!applyBank(txt)){sync();st.box=true;$('#shB').innerHTML=body();const t=$('#pasteT');if(t){if(txt)t.value=txt;t.focus({preventScroll:true})}}
+    },
+    pasteText:v=>{if(applyBank(v)){}},
     save:()=>{
       sync();
       if(!st.a)return 'Escribe un valor mayor que cero.';
@@ -800,6 +833,86 @@ function toast(msg,undo){
   t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),undo?6000:2200);
 }
 
+/* ---------- lector de mensajes del banco ---------- */
+const BANKS=[
+  {id:'nequi',label:'Nequi',re:/nequi/i,acc:/nequi/i},
+  {id:'nu',label:'Nu',re:/\bnu\b|nubank|nu colombia|cajita/i,acc:/\bnu\b|nubank/i},
+  {id:'bogota',label:'Banco de Bogotá',re:/banco de bogot|bco\.? ?bogot|bancodebogota|\bbdb\b/i,acc:/bogot|\bbdb\b/i}
+];
+const MERCH=[
+  ['gas','Comida',/rappi|ifood|didi food|restaur|caf[eé]\b|crepes|mcdonald|kfc|frisby|domino|juan valdez|starbucks|el corral|panader|pizza|burger|subway|wok|sushi|tostao|oma\b/i],
+  ['gas','Transporte',/uber|didi|cabify|indrive|transmilenio|tu ?llave|sitp|metro de|gasolin|terpel|primax|biomax|texaco|peaje|parquead|taxi/i],
+  ['gas','Suscripciones',/netflix|spotify|disney|hbo|\bmax\b|prime video|youtube|icloud|apple\.com|google one|chatgpt|openai|claude|anthropic|crunchyroll|deezer/i],
+  ['gas','Servicios',/claro|movistar|tigo|\bwom\b|\betb\b|\bepm\b|enel|codensa|vanti|acueducto|gas natural|energ[ií]a|internet/i],
+  ['gas','Salud',/droguer|farmac|cruz verde|colsubsidio|\beps\b|cl[ií]nica|hospital|odonto|laborator/i],
+  ['gas','Ocio',/cine|cinecolombia|cinemark|procinal|steam|playstation|xbox|nintendo|bar\b|discoteca|boleta|tuboleta|eticket/i],
+  ['com','Mercado',/[eé]xito|carulla|jumbo|\bd1\b|\bara\b|ol[ií]mpica|makro|\bmetro\b|surtimax|\boxxo\b|justo ?y ?bueno|isimo|mercado|supermerc/i],
+  ['com','Ropa',/zara|h&m|falabella|adidas|nike|koaj|arturo calle|studio f|pull ?&? ?bear|bershka|tennis|offcorss|vélez|velez/i],
+  ['com','Tecnología',/alkosto|ktronix|mac center|ishop|samsung|xiaomi|mercado ?libre|amazon|temu|shein|aliexpress/i],
+  ['com','Hogar',/homecenter|easy\b|tugo|ikea|dollarcity|miniso|pepe ganga/i]
+];
+function parseAmount(t){
+  const m=t.match(/(?:\$|cop|valor(?: de)?|por)\s*:?\s*\$?\s*(\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?)/i)||t.match(/(\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{1,2})?)/);
+  if(!m)return 0;
+  let v=m[1];if(/[.,]\d{1,2}$/.test(v))v=v.replace(/[.,]\d{1,2}$/,'');
+  return +(v.replace(/\D/g,''))||0;
+}
+function parseDate(t){
+  let m=t.match(/(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/);
+  if(m)return m[1]+'-'+pad(+m[2])+'-'+pad(+m[3]);
+  m=t.match(/\b(\d{1,2})[-\/](\d{1,2})[-\/](\d{2,4})\b/);
+  if(m){const y=m[3].length===2?'20'+m[3]:m[3];if(+m[2]>=1&&+m[2]<=12)return y+'-'+pad(+m[2])+'-'+pad(+m[1])}
+  const meses=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+  m=t.toLowerCase().match(/\b(\d{1,2}) (?:de )?(ene|feb|mar|abr|may|jun|jul|ago|sep|oct|nov|dic)[a-z]*\.?(?: (?:de )?(\d{4}))?/);
+  if(m){const y=m[3]||String(new Date().getFullYear());return y+'-'+pad(meses.indexOf(m[2])+1)+'-'+pad(+m[1])}
+  if(/\bayer\b/i.test(t)){const d=new Date();d.setDate(d.getDate()-1);return iso(d)}
+  return '';
+}
+function parseBank(raw){
+  const t=String(raw).replace(/\s+/g,' ').trim();if(t.length<6)return null;
+  const a=parseAmount(t);if(!a)return null;
+  const low=t.toLowerCase();
+  const bank=BANKS.find(b=>b.re.test(t));
+  const card=/tarjeta|t\.? ?cr[eé]d|cr[eé]dito|\btc\b/i.test(t);
+  let type='gas';
+  if(/(recib|te (envi|lleg|consign|abon|transfiri|pag[oó])|abon[oó] a tu|consignaci[oó]n|dep[oó]sito|transferencia recibida|ingres[oó]|reembolso|devoluci[oó]n|rendimiento|intereses ganados)/i.test(t))type='ing';
+  else if(/(pago (de |a )?(tu |la )?tarjeta|pagaste (tu |la )?tarjeta|abono a (tu )?tarjeta)/i.test(t))type='tra';
+  else if(/(guardaste|(a|en) tu (bolsillo|cajita|colch[oó]n|meta))/i.test(t))type='tra';
+  else if(/(retir(o|aste)|cajero|avance en efectivo)/i.test(t)&&accs.some(x=>x.kind==='efe'))type='tra';
+  let c='',n='';
+  // comercio o persona
+  let mm=t.match(/\ben ([^.,;\n]{2,40}?)(?:\s+(?:el|a las|con|desde|por|fecha|hora|cuenta|tarjeta|t\.?c\.?|de tu)\b|[.,;]|\s+\d{1,2}[\/:-]|$)/i);
+  if(type==='gas'&&!mm)mm=t.match(/\ba ([A-ZÁÉÍÓÚÑ0-9][^.,;\n]{2,40}?)(?:\s+(?:el|a las|con|desde|por|fecha|hora|cuenta|de tu)\b|[.,;]|\s+\d|$)/);
+  if(type==='ing')mm=t.match(/\b(?:de|desde) ([A-ZÁÉÍÓÚÑ][^.,;\n]{2,40}?)(?:\s+(?:el|a las|por|en|con|a tu)\b|[.,;]|\s+\d|$)/);
+  if(mm){n=mm[1].replace(/\s+\d.*$/,'').replace(/[*#]+/g,' ').replace(/\s+/g,' ').trim();if(/^(tu|su|la|el|nequi|nu)$/i.test(n)||/^\$|\d{3}|:/.test(n)||BANKS.some(b=>b.re.test(n)&&n.split(' ').length<4&&!/cajita|bolsillo/i.test(n)))n=''}
+  if(n.length>40)n=n.slice(0,40);
+  // categoría por comercio
+  if(type==='ing'){if(/n[oó]mina|salario|sueldo/i.test(t)){c='Salario';n=n||'Nómina'}else c='Otros'}
+  else if(type!=='tra'){
+    const hit=MERCH.find(([,,re])=>re.test(n+' '+t));
+    if(hit){type=hit[0];c=hit[1]}
+    else{c='Otros';if(/compra/i.test(low))type='com'}
+  }
+  // cuenta
+  let acc='',to='',noAcc=false;
+  if(bank){
+    const mine=accs.filter(x=>bank.acc.test(x.name));
+    const pickA=(wantCard)=>mine.find(x=>(x.kind==='tar')===wantCard)||null;
+    if(type==='tra'){
+      const from=pickA(false)||accs.find(x=>x.kind!=='tar');
+      const kind=/retir|cajero|efectivo/i.test(t)?'efe':/tarjeta|cr[eé]d/i.test(t)?'tar':'bol';
+      const dest=kind==='tar'?(pickA(true)||accs.find(x=>x.kind==='tar')):accs.find(x=>x.kind===kind&&x!==from);
+      if(from&&dest&&from!==dest){acc=from.id;to=dest.id}
+      else if(kind==='tar'){type='gas';c='Deudas';acc=from?from.id:''}
+      else{acc=from?from.id:'';to=''}
+    }else{
+      const x=(card&&type!=='ing'?pickA(true):null)||pickA(false)||mine[0];
+      if(x)acc=x.id;else noAcc=!!accs.length;
+    }
+  }else if(type==='tra'){type='gas';c='Deudas'}
+  return {t:type,a,c,n,d:parseDate(t),acc,to,bank:bank?bank.label:'',noAcc};
+}
+
 /* ---------- bienvenida ---------- */
 const H=$('#hello');
 function greeting(n){
@@ -847,7 +960,7 @@ function showHello(askName){
   else{const p=['Todo en orden por ahora. ¿Anotamos algo?','Sin novedades. ¿Qué movimos hoy?','Aquí están tus cuentas cuando las necesites.'];sub=p[Math.floor(Math.random()*p.length)]}
   $('#hBody').innerHTML='<div class="hmark hin">$</div><h1 class="hh hin" style="--d:60ms">'+esc(greeting(userName))+'</h1>'
     +(items.length?'<p class="hs hin" style="--d:120ms">Esto es lo nuevo:</p><div class="card list news hin" style="--d:170ms">'+items.map(x=>'<div class="it nrow"><span class="ndot" style="background:'+x.c+'"></span><span class="tx"><b>'+esc(x.t)+'</b></span><span class="v">'+esc(x.v)+'</span></div>').join('')+'</div>':'<p class="hs hin" style="--d:120ms">'+esc(sub)+'</p>')
-    +'<div class="hacts hin" style="--d:230ms"><button type="button" class="btn pri" data-h="mes">Ver mi mes</button><button type="button" class="btn" data-h="gas">Anotar gasto</button><button type="button" class="btn" data-h="ing">Anotar ingreso</button></div>';
+    +'<div class="hacts hin" style="--d:230ms"><button type="button" class="btn pri" data-h="mes">Ver mi mes</button><button type="button" class="btn" data-h="gas">Anotar gasto</button><button type="button" class="btn" data-h="paste">Pegar del banco</button></div>';
   nb.textContent='¿No eres '+userName+'?';nb.hidden=false;
 }
 function hideHello(act){
@@ -858,6 +971,7 @@ function hideHello(act){
   H._t=setTimeout(()=>{if(H.classList.contains('out'))H.hidden=true},RM.matches?220:340);
   if(act==='gas')openMov(null);
   if(act==='ing'){openMov(null);const b=document.querySelector('[data-pn="t"] [data-pv="ing"]');if(b)b.click()}
+  if(act==='paste'){openMov(null);S.paste&&S.paste()}
 }
 H.addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(b)hideHello(b.dataset.h);else if(e.target.closest('#hNot'))showHello(true)});
 H.addEventListener('submit',e=>{e.preventDefault();const v=$('#hIn').value.replace(/\s+/g,' ').trim();if(!v){$('#hIn').focus();return}put('perfil',{k:'perfil',name:v.slice(0,30)});showHello()});
