@@ -56,15 +56,16 @@ export default {
       try { body = t ? JSON.parse(t) : {}; } catch { body = {}; }
       if (!body || typeof body !== 'object') body = {};
     }
-    const clave = String(req.headers.get('X-Clave') || body.clave || '').trim();
-    if (!/^[A-Za-z0-9]{24,64}$/.test(clave)) return resp({ error: 'Clave inválida' }, 401);
+    // Se quitan espacios, saltos de línea o signos que a veces quedan al pegar la clave.
+    const clave = String(req.headers.get('X-Clave') || body.clave || body.Clave || '').replace(/[^A-Za-z0-9]/g, '');
+    if (clave.length < 24 || clave.length > 64) return resp({ error: 'Clave inválida', largo: clave.length }, 401);
 
     const db = env.DB;
     await preparar(db);
     const owner = await huella(clave);
 
     if (ruta === '/in' && req.method === 'POST') {
-      let texto = body.texto;
+      let texto = body.texto ?? body.Texto ?? body.text ?? body.Text;
       if (texto && typeof texto === 'object') texto = JSON.stringify(texto);
       texto = String(texto ?? '').replace(/\s+/g, ' ').trim().slice(0, MAX_TEXTO);
       if (texto.length < 4) return resp({ error: 'Mensaje vacío' }, 400);
