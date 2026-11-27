@@ -395,7 +395,7 @@ const isDate=d=>/^\d{4}-\d{2}-\d{2}$/.test(d||'');
 
 let movs=[],accs=[],fixes=[],goals=[],budget=0,userName='',bankCfg=null,revs=[];
 /* dirección del buzón en Cloudflare (se llena al activarlo) */
-const BUZON_URL='';
+const BUZON_URL='https://finanzas-buzon.martinadrianmolanoceron.workers.dev';
 let filt='all',q='',mode='load',fresh=false,tab='inicio',freshId=null;
 let cur=new Date();cur=new Date(cur.getFullYear(),cur.getMonth(),1);
 const genBusy=new Set();
