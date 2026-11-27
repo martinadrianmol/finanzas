@@ -205,6 +205,7 @@ button{cursor:pointer;-webkit-user-select:none;user-select:none}
 .hform{display:grid;gap:12px}
 .hform input{height:54px;border:0;border-radius:14px;background:var(--card);padding:0 18px;font-size:20px;color:var(--ink);box-shadow:var(--shadow);outline:none;letter-spacing:-.02em}
 .hform input::placeholder{color:var(--mut2)}
+.hby{align-self:center;margin:2px 0 4px;font-size:11px;font-weight:600;letter-spacing:.16em;color:var(--mut)}
 .hnot{align-self:center;border:0;background:none;color:var(--mut);font-size:15px;min-height:44px;padding:0 12px}
 .hin{animation:hin .55s var(--ease-out) both;animation-delay:var(--d,0ms)}
 @keyframes hin{from{opacity:0;transform:translateY(10px)}}
@@ -224,7 +225,7 @@ button{cursor:pointer;-webkit-user-select:none;user-select:none}
 </style>
 </head>
 <body>
-<div class="hello" id="hello" hidden><div class="hbody" id="hBody"></div><button type="button" class="hnot" id="hNot" hidden></button></div>
+<div class="hello" id="hello" hidden><div class="hbody" id="hBody"></div><button type="button" class="hnot" id="hNot" hidden></button><p class="hby hin" style="--d:320ms">BY MARTIN MOLANO</p></div>
 <header class="nav" id="nav">
   <button class="ib" id="prev" aria-label="Mes anterior"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
   <div class="navt" id="navT"></div>
@@ -832,6 +833,7 @@ function news(){
 }
 function showHello(askName){
   clearTimeout(H._t);H.hidden=false;H.classList.remove('out');
+  const by=H.querySelector('.hby');by.classList.remove('hin');void by.offsetWidth;by.classList.add('hin');
   const nb=$('#hNot');
   if(askName||!userName){
     nb.hidden=true;
